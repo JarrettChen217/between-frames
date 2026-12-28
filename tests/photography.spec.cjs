@@ -11,11 +11,13 @@ test('gallery follows browser language, keeps explicit choices and links back to
   await expect(page.locator('h1')).toHaveText('Waterline');
   await expect(page.locator('.where')).toContainText('Victoria');
   await page.locator('.print').click();
-  await expect(page.locator('dialog')).toBeVisible();
+  await expect(page.locator('.pswp')).toBeVisible();
+  await expect(page.locator('.proof-meta')).toContainText('Victoria');
+  await expect(page.locator('.pswp')).toHaveAttribute('data-ready','true');
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('dialog img')).toHaveAttribute('src',/drift-1600/);
+  await expect(page.locator('.full-files [download]')).toHaveAttribute('href',/drift-3200.jpg/);
   await page.keyboard.press('Escape');
-  await expect(page.locator('dialog')).not.toBeVisible();
+  await expect(page.locator('.pswp')).not.toBeVisible();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang','en');
   await expect(page.locator('.print img')).toHaveAttribute('src',/drift-1600/);
@@ -79,15 +81,22 @@ test('country view can narrow to a region and preserve it on language changes', 
 test('project path serves every reviewed size and no source files', async ({page}) => {
   await page.goto('/gallery-test/');
   const count = await page.evaluate(async () => {
-    const pictures = works.flatMap(p => [800, 1600].map(size => {
-      const img = new Image();
-      img.src = url(p,size);
-      return img;
-    }));
-    await Promise.all(pictures.map(img => img.decode()));
-    return pictures.length;
+    let total = 0;
+    for (const p of works) {
+      const pictures = [800,1600,3200].map(size => {
+        const img = new Image();
+        img.src = url(p,size);
+        return img;
+      });
+      await Promise.all(pictures.map(img => img.decode()));
+      for (const img of pictures) {
+        if (img.src.endsWith('.jpg') && Math.max(img.naturalWidth,img.naturalHeight) !== 3200) throw Error(img.src);
+        total++;
+      }
+    }
+    return total;
   });
-  expect(count).toBe(require('../site/works.js').works.length * 2);
+  expect(count).toBe(require('../site/works.js').works.length * 3);
   for (const file of ['package.json', 'scripts/build.cjs', '.git/config', 'README.md']) {
     expect((await page.request.get('/gallery-test/' + file)).status()).toBe(404);
   }
@@ -104,3 +113,38 @@ test('the winter sequence keeps both Hokkaido photographs together in both langu
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('.caption p')).toContainText('灯塔');
 });
+
+for (const mobile of [false,true]) {
+  test('full-size downloads follow the photograph on '+(mobile?'mobile':'desktop'),async ({browser})=>{
+    const page = await browser.newPage({locale:mobile?'zh-CN':'en-US',hasTouch:mobile,
+      reducedMotion:'reduce',viewport:mobile?{width:340,height:720}:{width:1366,height:820}});
+    const requested = [];
+    page.on('request',r=>{if(r.url().endsWith('.jpg')) requested.push(r.url())});
+    await page.goto('/gallery-test/#subjects/winter/beacon');
+    expect(requested).toEqual([]);
+    const trigger = page.locator('.full-photo');
+    await (mobile ? trigger.tap() : trigger.click());
+    const menu = page.locator('.full-files summary');
+    await (mobile ? menu.tap() : menu.click());
+    await expect(page.locator('.full-files span')).toContainText('3200 × 2134 px');
+    const full = page.locator('.full-files a[target]');
+    await expect(full).toHaveAttribute('href','images/beacon-3200.jpg');
+    const down = page.locator('.full-files a[download]');
+    const box = await down.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x+box.width).toBeLessThanOrEqual(page.viewportSize().width);
+    const pending = page.waitForEvent('download');
+    await down.click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toBe('Hao-beacon-3200.jpg');
+    expect(require('node:fs').readFileSync(await file.path()).equals(
+      require('node:fs').readFileSync('site/images/beacon-3200.jpg'))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(down).toBeHidden();
+    await page.keyboard.press('ArrowRight');
+    await expect(down).toHaveAttribute('href','images/side-by-side-3200.jpg');
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await page.close();
+  });
+}

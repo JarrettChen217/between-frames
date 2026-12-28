@@ -12,3 +12,6 @@ __pycache__/
 *.xmp
 *.dng
 .local-review/
+
+# Sanitized full-size downloads only
+!site/images/*-3200.jpg

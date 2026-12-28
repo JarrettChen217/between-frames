@@ -17,7 +17,7 @@ a:hover,button:hover {color:var(--sea)}
 main:focus {outline:none}
 svg:not(.world) {width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.45}
 img {display:block}
-header,.home,nav,.bar,.next,.country,.paging,.locator {display:flex;align-items:center}
+header,.home,nav,.next,.country,.paging,.locator {display:flex;align-items:center}
 header {height:clamp(86px,13svh,150px);gap:22px;font-size:14px}
 .home {gap:10px;font-size:17px;font-weight:600;letter-spacing:-.5px}
 .home svg {width:18px}
@@ -69,14 +69,6 @@ small {font:normal 13px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;color:va
 .shelves img {aspect-ratio:1.5;width:100%;object-fit:cover}
 .shelves a div {display:flex;align-items:baseline;font:24px var(--display);margin-top:13px}
 .shelves a:hover img {outline:1px solid var(--sea);outline-offset:4px}
-body:has(dialog[open]) {overflow:hidden}
-dialog {height:100dvh;width:100%;max-height:none;max-width:none;background:#101619;color:white;border:0;padding:24px;margin:0}
-dialog[open] {display:grid;grid-template-rows:minmax(0,1fr) auto;gap:15px}
-dialog img {height:100%;width:100%;object-fit:contain;touch-action:pan-y pinch-zoom}
-.bar {justify-content:space-between;width:min(100%,1200px);margin:auto;font-size:14px}
-.bar .paging {margin:0}
-.close {position:absolute;right:15px;top:15px;display:grid;place-items:center;width:44px;height:44px;background:#101619b3;border-radius:50%}
-dialog button:hover {color:#acdce3}
 @media (max-width:1060px) {
   .shelves {grid-template-columns:repeat(3,minmax(0,1fr))}
   .book,.atlas {column-gap:3.5vw}
@@ -108,9 +100,6 @@ dialog button:hover {color:#acdce3}
   .shelves a div {font-size:21px;flex-direction:column;gap:4px}
   .shelves small {margin:0}
   h1,.atlas h1 {margin-bottom:20px;font-size:40px}
-  dialog {padding:12px}
-  .bar {flex-wrap:wrap;gap:8px;font-size:12px}
-  .bar .paging {gap:8px}
 }
 @media (prefers-reduced-motion:no-preference) {
   .strip button,.world a,.locator .world {transition:opacity .25s,fill .25s,width .3s}
