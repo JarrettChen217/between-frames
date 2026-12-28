@@ -26,6 +26,12 @@ Edit the bilingual title in `site/gallery.js` and the fallback title in `site/in
 
 The map uses [Natural Earth 1:110m country boundaries](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/) projected to Equal Earth. To regenerate the local outlines, download [the source GeoJSON](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson) outside the repository and run `node scripts/build-photo-map.cjs PATH_TO_GEOJSON`. The browser uses no map service, geolocation API, or capture coordinates.
 
-## Release
+## Pull requests and deployment
 
-Keep private candidates and originals outside Git, including on branches. Inspect each photo and its caption before any push. Only run the manual Pages workflow on main after the owner approves publication and the GitHub repository is configured for Pages via Actions. It verifies and publishes only `_site/`. A push does not trigger this workflow. Once the resulting public project URL is confirmed, set `CONTENT.photographyUrl` in the academic site’s content.js and verify the round trip.
+Keep private candidates, originals and local paths outside Git. Review each photo and caption locally before pushing. This repository is public, so photographs on a branch are already accessible before CI runs.
+
+1. Branch from the latest `main`. Run `npm run verify` and `npm audit --audit-level=high` before opening a pull request to `main`.
+2. The `gallery-ci` check verifies dependencies, photo metadata, the catalogue, the build and the Chromium tests. Update the branch if `main` advances and resolve review conversations. No second reviewer is required. The repository ruleset blocks direct pushes, force pushes and deletion of `main`. Keep the required check name in sync with the ruleset.
+3. Merge the passing PR when ready to publish. GitHub Actions repeats the checks on `main`, uploads only the verified `_site/` artifact and deploys it to [GitHub Pages](https://jarrettchen217.github.io/between-frames/). The last step checks the live page and the digest of the gallery script.
+
+PR runs have read-only repository access and skip Pages uploads and deployments. To retry a release, run **Photography CI and Pages** manually from the latest `main`. For a rollback, revert the change through a new pull request.

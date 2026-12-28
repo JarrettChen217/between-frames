@@ -1,28 +1,58 @@
-name: Verify and publish photography
+name: Photography CI and Pages
+
 on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
+
+# Supersede older PR runs, but let an in-flight Pages deployment finish.
+concurrency:
+  group: photography-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
+    name: gallery-ci
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      gallery_hash: ${{ steps.digest.outputs.value }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
       - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
+      - name: Check catalogue and image privacy
+        run: npm test
+      - name: Build the public site
+        run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run verify
+      - name: Test navigation, gestures and downloads in Chromium
+        run: npm run test:e2e
+      - name: Record the verified gallery digest
+        id: digest
+        run: echo "value=$(sha256sum _site/gallery.js | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: _site
           include-hidden-files: true
+
   publish:
     needs: verify
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pages: write
@@ -34,3 +64,20 @@ jobs:
       - uses: actions/configure-pages@v6
       - uses: actions/deploy-pages@v5
         id: pages
+      - name: Check the published site and gallery version
+        env:
+          SITE: ${{ steps.pages.outputs.page_url }}
+          EXPECTED: ${{ needs.verify.outputs.gallery_hash }}
+        run: |
+          base="${SITE%/}"
+          for attempt in {1..10}; do
+            if curl -fsS --max-time 15 "$base/?v=$GITHUB_SHA" -o home.html &&
+               grep -q 'src="gallery.js"' home.html &&
+               curl -fsS --max-time 15 "$base/gallery.js?v=$GITHUB_SHA" -o gallery.js &&
+               echo "$EXPECTED  gallery.js" | sha256sum --check; then
+              exit 0
+            fi
+            sleep 6
+          done
+          echo "::error::Pages did not serve the verified gallery."
+          exit 1

@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { readJPEG } = require('./assets.cjs');
+const { readJPEG, readWebP } = require('./assets.cjs');
 const { works, subjects, countries, regions } = require('../site/works.js');
 
 test('photography uses bilingual entries, broad regions, and image-only WebPs', () => {
@@ -48,4 +48,18 @@ test('JPEG validation rejects embedded metadata and trailing bytes', t => {
   assert.throws(()=>readJPEG(file),/clean baseline/);
   fs.writeFileSync(file,Buffer.concat([input,app1]));
   assert.throws(()=>readJPEG(file),/clean baseline/);
+});
+
+// Keep these fixtures in an isolated directory. Never commit private test photographs.
+test('WebP validation rejects extra metadata chunks and undeclared trailing bytes', t => {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(),'webp-test-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true}));
+  const file = path.join(dir,'test.webp');
+  const input = fs.readFileSync(path.join(__dirname,'../site/images/beacon-800.webp'));
+  const extended = Buffer.concat([input,Buffer.from('455849460400000074657374','hex')]);
+  fs.writeFileSync(file,extended);
+  assert.throws(()=>readWebP(file,800),/image-only/);
+  extended.writeUInt32LE(extended.length-8,4);
+  fs.writeFileSync(file,extended);
+  assert.throws(()=>readWebP(file,800),/image-only/);
 });
