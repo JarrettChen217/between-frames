@@ -1,0 +1,14 @@
+{
+  "name": "hao-chen-photo-portfolio",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "node --test scripts/*.test.cjs",
+    "test:e2e": "playwright test",
+    "verify": "npm test && npm run build && npm run test:e2e",
+    "preview": "python3 scripts/preview.py"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

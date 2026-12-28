@@ -1,0 +1,14 @@
+_site/
+node_modules/
+test-results/
+playwright-report/
+.DS_Store
+__pycache__/
+*.jpg
+*.jpeg
+*.JPG
+*.CR3
+*.cr3
+*.xmp
+*.dng
+.local-review/
