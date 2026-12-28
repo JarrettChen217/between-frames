@@ -237,16 +237,9 @@ function inspectFrame(event) {
     showHideAnimationType:motion?'zoom':'none', showAnimationDuration:290,
     hideAnimationDuration:240, zoomAnimationDuration:motion?240:0,
     paddingFn:({x,y})=>({top:y<480?0:58,bottom:y<480?0:x<700?128:126,left:0,right:0}),
-    imageClickAction(point){
-      if (clickTimer && Math.hypot(point.x-last.x,point.y-last.y)<22) {
-        clearTimeout(clickTimer);clickTimer=null;
-        this.currSlide.toggleZoom(point);
-      } else {
-        clearTimeout(clickTimer);last={...point};
-        clickTimer=setTimeout(()=>{clickTimer=null;this.element?.classList.toggle('pswp--ui-visible')},280);
-      }
-    }, tapAction:'toggle-controls',
-    doubleTapAction:'zoom', bgClickAction:'close',
+    // PhotoSwipe routes mouse clicks and touch gestures separately on hybrid devices.
+    imageClickAction:'zoom', bgClickAction:'close',
+    tapAction:'toggle-controls', doubleTapAction:'zoom',
     zoomTitle:label('Zoom','缩放'), closeTitle:label('Close','关闭'),
     arrowPrevTitle:label('Previous photo','上一张'),arrowNextTitle:label('Next photo','下一张'),
     errorMsg:label('Could not load photograph','图片加载失败'),
@@ -274,7 +267,7 @@ function inspectFrame(event) {
     el.append(image);roll.append(el);
     el.onclick=()=>ps.goTo(i);return el;
   });
-  let timer,clickTimer,last;
+  let timer;
   function awaken(e) {
     if(!ps.element||e?.pointerType==='touch')return;
     ps.element.classList.remove('still');
@@ -306,7 +299,6 @@ function inspectFrame(event) {
   });
   ps.on('resize',centre);
   ps.on('change',()=>{
-    clearTimeout(clickTimer);clickTimer=null;
     const i=ps.currIndex,p=photos[i];
     if(index!==i)jump(i);
     meta.textContent=place(p)+'　·　'+p.year;
@@ -317,7 +309,7 @@ function inspectFrame(event) {
     footer.dataset.position=number(i+1)+'  /  '+number(photos.length);
     centre();awaken();
   });
-  ps.on('destroy',()=>{ clearTimeout(timer);clearTimeout(clickTimer);viewer=undefined;trigger.focus({preventScroll:true}) });
+  ps.on('destroy',()=>{ clearTimeout(timer);viewer=undefined;trigger.focus({preventScroll:true}) });
   ps.init();
 }
 

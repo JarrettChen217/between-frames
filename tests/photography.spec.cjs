@@ -148,3 +148,46 @@ for (const mobile of [false,true]) {
     await page.close();
   });
 }
+
+test('one mouse click zooms at the pointer and the next restores the full image', async ({page}) => {
+  await page.goto('/gallery-test/#subjects/winter/beacon');
+  await page.locator('.print').click();
+  const viewer = page.locator('.pswp[data-ready=true]');
+  await expect(viewer).toBeVisible();
+  const image = viewer.locator('img[src$="beacon-3200.jpg"]').first();
+  await expect(image).toBeVisible();
+  const box = await image.boundingBox();
+  const point = {x:box.x + box.width * .42,y:box.y + box.height * .45};
+  await page.mouse.click(point.x,point.y);
+  await expect(viewer).toHaveClass(/pswp--zoomed-in/);
+  await expect(image).toHaveCSS('cursor','zoom-out');
+  await page.mouse.click(point.x,point.y);
+  await expect(viewer).not.toHaveClass(/pswp--zoomed-in/);
+  await expect(viewer).toHaveClass(/pswp--ui-visible/);
+  await expect(image).toHaveCSS('cursor','zoom-in');
+});
+
+test('touch keeps single-tap controls and double-tap zoom even with a mouse attached', async ({browser}) => {
+  const page = await browser.newPage({hasTouch:true,viewport:{width:390,height:844},reducedMotion:'reduce'});
+  await page.goto('/gallery-test/#subjects/winter/beacon');
+  await page.locator('.print').tap();
+  const viewer = page.locator('.pswp[data-ready=true]');
+  await expect(viewer).toBeVisible();
+  const tap = () => page.touchscreen.tap(195,380);
+  await tap();
+  await expect(viewer).not.toHaveClass(/pswp--ui-visible/);
+  await expect(viewer).not.toHaveClass(/pswp--zoomed-in/);
+  await tap();
+  await expect(viewer).toHaveClass(/pswp--ui-visible/);
+  await tap();
+  await tap();
+  await expect(viewer).toHaveClass(/pswp--zoomed-in/);
+  await tap();
+  await tap();
+  await expect(viewer).not.toHaveClass(/pswp--zoomed-in/);
+  await page.mouse.click(195,380);
+  await expect(viewer).toHaveClass(/pswp--zoomed-in/);
+  await page.mouse.click(195,380);
+  await expect(viewer).not.toHaveClass(/pswp--zoomed-in/);
+  await page.close();
+});

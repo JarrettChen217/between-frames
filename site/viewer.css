@@ -10,6 +10,7 @@ body:has(.pswp){overflow:hidden}
 .pswp .pswp__button--arrow:hover svg{transform:scale(1.1)}
 .pswp.still .pswp__button--arrow:not(:focus-visible):not(:hover){opacity:0}
 .pswp--zoomed-in .plus{display:none}
+.pswp--click-to-zoom.pswp--zoomed-in .pswp__img:not(:active){cursor:zoom-out}
 .pswp .proof-meta{position:absolute;top:0;left:26px;font-size:13px;line-height:58px;color:#d2d3d4;pointer-events:none;text-shadow:0 1px 5px #0009}
 .pswp .proof-footer{position:absolute;bottom:0;left:0;width:100%;padding:0 5vw 15px;color:#eaeae9;text-align:center;background:linear-gradient(transparent,#0c0e0fe8 45%,#0c0e0f)}
 .proof-footer:before,.proof-footer:after{position:absolute;bottom:30px;font-size:12px;letter-spacing:.06em;font-variant-numeric:tabular-nums;color:#bfc1c1}
