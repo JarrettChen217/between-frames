@@ -32,9 +32,16 @@ const arrow = '<svg viewBox="0 0 28 20" aria-hidden="true"><path d="M1 10h25M18 
 const pager = '<button data-step="-1">' + arrow + '</button><span></span><button data-step="1">' + arrow + '</button>';
 let mode, group, index;
 
+// Group source outlines by gallery destination so both maps share one link and animation.
+const mapPaths = new Map();
+for (const [outline, d] of Object.entries(outlines)) {
+  const code = outline === 'TWN' ? 'CHN' : outline;
+  const path = '<path data-outline="' + outline + '" d="' + d + '"/>';
+  mapPaths.set(code, (mapPaths.get(code) || '') + path);
+}
+
 function worldMap(interactive) {
-  const shapes = Object.entries(outlines).map(([code,d]) => {
-    const path = '<path d="' + d + '"/>';
+  const shapes = Array.from(mapPaths, ([code,path]) => {
     if (!countries[code]) return path;
     if (!interactive) return '<g data-country="' + code + '">' + path + '</g>';
     return '<a href="#map/' + code + '" data-country="' + code + '" aria-label="' +

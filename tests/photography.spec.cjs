@@ -191,3 +191,37 @@ test('touch keeps single-tap controls and double-tap zoom even with a mouse atta
   await expect(viewer).not.toHaveClass(/pswp--zoomed-in/);
   await page.close();
 });
+
+test('the atlas and photo inset highlight both outlines in the China collection', async ({page}) => {
+  await page.goto('/gallery-test/#map');
+  const china = page.locator('.atlas svg a[data-country="CHN"]');
+  const island = china.locator('[data-outline="TWN"]');
+  const listLink = page.locator('.country[data-country="CHN"]');
+  await expect(page.locator('.atlas [data-outline="TWN"]')).toHaveCount(1);
+  await expect(china.locator('path')).toHaveCount(2);
+  await listLink.hover();
+  await expect(china).toHaveClass(/hot/);
+  await expect(island).toHaveCSS('fill', 'rgb(11, 73, 88)');
+  await page.mouse.move(0,0);
+  await expect(china).not.toHaveClass(/hot/);
+  await island.hover();
+  await expect(listLink).toHaveClass(/hot/);
+  await island.click();
+  await expect(page).toHaveURL(/#map\/CHN$/);
+
+  const inset = page.locator('.locator');
+  const active = inset.locator('g.lit');
+  await expect(active.locator('[data-outline="CHN"]')).toHaveCount(1);
+  await expect(active.locator('[data-outline="TWN"]')).toHaveCount(1);
+  const width = await inset.locator('svg').evaluate(svg => svg.getBoundingClientRect().width);
+  await inset.hover();
+  await expect.poll(() => inset.locator('svg').evaluate(svg => svg.getBoundingClientRect().width)).toBeGreaterThan(width);
+
+  await page.goto('/gallery-test/#subjects/water/islet');
+  await expect(page.locator('.print img')).toHaveAttribute('src',/islet-/);
+  await page.keyboard.press('ArrowLeft');
+  await expect(active).toHaveAttribute('data-country','JPN');
+  await expect(active.locator('[data-outline="TWN"]')).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
+  await expect(active.locator('[data-outline="TWN"]')).toHaveCount(1);
+});
